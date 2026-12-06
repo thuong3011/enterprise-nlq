@@ -11,10 +11,10 @@ Enterprise NLQ là hệ thống truy vấn dữ liệu doanh nghiệp bằng ng�
 - Business glossary cho các thuật ngữ và quy tắc SQL nội bộ
 - Kiểm duyệt SQL: chỉ cho phép một câu lệnh `SELECT`, tự động thêm `LIMIT 100`
 - Lưu lịch sử chat, kết quả, biểu đồ và audit log trong PostgreSQL
-- Hiển thị dữ liệu dạng bảng, biểu đồ cột, đường hoặc tròn
+- Hiển thị dữ liệu dạng bảng, biểu đồ cột, đường hoặc tròn, báo cáo Excel
 - Quản lý, tải lại và xóa phiên chat
 - Theo dõi thay đổi schema doanh nghiệp và đồng bộ vector metadata
-- Tự động tạo báo cáo Excel theo lịch
+- Tự động tạo báo cáo theo lịch và theo yêu cầu người dùng qua mail 
 
 ## Cấu trúc project
 
