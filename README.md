@@ -1,132 +1,111 @@
-# Enterprise NLQ
-
+# 📊 Enterprise NLQ Assistant
 Enterprise NLQ là hệ thống truy vấn dữ liệu doanh nghiệp bằng ngôn ngữ tự nhiên. Người dùng đặt câu hỏi trong giao diện Chrome Extension; backend NestJS tìm schema phù hợp bằng vector search, dùng Gemini để sinh SQL PostgreSQL, kiểm tra SQL bằng guardrails và trả kết quả kèm nhận xét AI cùng biểu đồ.
 ![alt text](image.png)
 
-## Tính năng
+## ✨ Tính năng chính
 
-- Chat bằng tiếng Việt để truy vấn dữ liệu doanh nghiệp
-- Text-to-SQL với Gemini và ngữ cảnh lịch sử hội thoại
-- Vector Search sử dụng embeddings để tìm các bảng/schema liên quan
-- Business glossary cho các thuật ngữ và quy tắc SQL nội bộ
-- Kiểm duyệt SQL: chỉ cho phép một câu lệnh `SELECT`, tự động thêm `LIMIT 100`
-- Lưu lịch sử chat, kết quả, biểu đồ và audit log trong PostgreSQL
-- Hiển thị dữ liệu dạng bảng, biểu đồ cột, đường hoặc tròn, báo cáo Excel
-- Quản lý, tải lại và xóa phiên chat
-- Theo dõi thay đổi schema doanh nghiệp và đồng bộ vector metadata
-- Tự động tạo báo cáo theo lịch và theo yêu cầu người dùng qua mail 
+| Mã | Tính năng | Mô tả |
+|---|---|---|
+| **FR-01** | **Text-to-SQL** | Nhận chuỗi văn bản, phân tích thực thể và trả về JSON gồm `sql_query`, `chart_type`, `explanation`. |
+| **FR-02** | **Trực quan hóa tự động** | Tự động chọn Pie Chart (tỷ trọng), Line Chart (chuỗi thời gian), Bar Chart (so sánh) và render qua Apache ECharts. |
+| **FR-03** | **Contextual Drill-down** | Duy trì ngữ cảnh hội thoại (Redis/session) để hỏi đáp đào sâu, tự động JOIN hoặc thêm WHERE. |
+| **FR-04** | **Semantic Schema Search** | Nhúng câu hỏi thành vector, so khớp với schema trong PostgreSQL (pgvector) để lấy DDL bảng liên quan. |
+| **FR-05** | **Business Glossary** | Gắn định nghĩa nội bộ (VD: "Khách hàng VIP") vào System Prompt để AI tính toán chuẩn xác. |
+| **FR-06** | **Báo cáo tự động** | Ghim truy vấn, thiết lập CronJob, tự động phân tích bất thường (Anomaly Detection) và gửi email báo cáo. |
 
-## Cấu trúc project
+### 🔒 Tính năng bảo mật
 
-```text
-enterprise_nlq/
-├── enterprise-nlq-backend/       # REST API NestJS
-│   └── src/
-│       ├── ai/                   # Gemini Text-to-SQL và phân tích dữ liệu
-│       ├── database/             # PostgreSQL core và business pool
-│       ├── guardrails/           # Kiểm tra và làm sạch SQL
-│       ├── orchestrator/         # Điều phối RAG, SQL, dữ liệu và audit
-│       ├── vector-search/        # Embedding và tìm schema
-│       ├── cron-scheduler/       # Radar schema và báo cáo định kỳ
-│       ├── report-generator/     # Tạo file Excel
-│       ├── email-service/        # Gửi kết quả qua SMTP
-│       └── chatops/
-└── enterprise-nlq-extension/     # React + TypeScript Chrome Side Panel
+- **SQL Guardrails**: Sử dụng AST Parser phân tích cây cú pháp, chặn **100%** các lệnh `DROP`, `DELETE`, `UPDATE`.
+- **Read-only Access**: Backend chỉ kết nối Business Schema bằng tài khoản có duy nhất quyền `SELECT`.
+- **Auto LIMIT**: Tự động thêm `LIMIT 100` vào mọi câu SQL trước khi thực thi để bảo vệ RAM.
+- **RBAC**: Phân quyền theo `role_code` (ADMIN, SALES, HR...) để chặn truy xuất schema không thuộc thẩm quyền.
+
+---
+
+## 🏗️ Kiến trúc hệ thống
+
+Hệ thống được thiết kế theo **Microservices / Modular Monolith** với 3 lớp phân tách rõ ràng:
+
+```
+<img width="599" height="390" alt="image" src="https://github.com/user-attachments/assets/651fae68-c339-42ea-90c0-b025cc1a9011" />
+
 ```
 
-## Công nghệ
+### Luồng xử lý AI (5 bước an toàn)
 
-- Backend: NestJS, TypeScript, PostgreSQL (`pg`)
-- AI: Google Gemini API
-- Vector: PostgreSQL/pgvector
-- SQL validation: `node-sql-parser`
-- Email: Nodemailer
-- Báo cáo: ExcelJS
-- Frontend: React 19, Vite, Tailwind CSS, Recharts
-- Extension: Chrome Manifest V3 Side Panel
+1. **Trích xuất ngữ cảnh** — Vector Search tìm bảng/cột liên quan trong Schema Metadata.
+2. **Điều phối Prompt** — Tổng hợp ngữ cảnh + Business Glossary + câu hỏi thành Prompt hoàn chỉnh.
+3. **LLM Generation** — Gemini trả về JSON: SQL hợp lệ + cấu hình biểu đồ + giải thích logic.
+4. **Kiểm duyệt an toàn** — AST Parser chặn DDL/DML (trừ SELECT), tự động thêm LIMIT.
+5. **Thực thi & Hiển thị** — Chạy trên Read-Replica DB, trả dữ liệu về Frontend vẽ biểu đồ.
 
-## Cấu hình PostgreSQL
+---
 
-Project sử dụng hai database:
+## 🛠️ Công nghệ sử dụng
 
-| Database | Mục đích |
+| Phân lớp | Công nghệ | Lý do lựa chọn |
+|---|---|---|
+| **Frontend & Visualization** | React.js, TailwindCSS, Apache ECharts | Render biểu đồ động linh hoạt, tương tác mượt mà |
+| **Backend Core** | NestJS (Node.js) | Chuẩn doanh nghiệp, hỗ trợ DI và tích hợp bảo mật |
+| **AI & LLM Engine** | Gemini 1.5 API | Tốc độ nhanh, hỗ trợ xuất dữ liệu cấu trúc tốt |
+| **Vector Indexing & DB** | PostgreSQL, pgvector | Lưu trữ Schema và vector embeddings cho Semantic Search |
+| **Security / Validator** | node-sql-parser / JSQLParser | Phân tích AST, chặn SQL Injection và lệnh cập nhật |
+| **Queue Management** | Redis BullMQ | Xử lý bất đồng bộ, tránh nghẽn DB và Rate Limit LLM |
+| **Email Service** | Brevo Email API | Gửi báo cáo tự động qua email nội bộ |
+
+---
+## 🗄️ Thiết kế dữ liệu
+
+Hệ thống sử dụng PostgreSQL với **2 Schema tách biệt**:
+
+### System Schema (Backend Read/Write)
+| Bảng | Mô tả |
 |---|---|
-| Core DB | Lưu `audit_logs`, `business_glossary`, `schema_metadata` và vector metadata |
-| Business DB | Chứa dữ liệu doanh nghiệp để đọc bằng câu lệnh `SELECT` |
+| `users` | Quản lý người dùng và phân quyền RBAC |
+| `schema_metadata` | Lưu cấu trúc CSDL + vector embeddings cho RAG |
+| `business_glossary` | Từ điển nghiệp vụ nội bộ |
+| `audit_logs` | Nhật ký truy vấn & cảnh báo bảo mật |
+| `saved_reports` | Báo cáo đã ghim & cấu hình CronJob |
 
-Core DB cần các bảng sau hoặc schema tương đương:
+### Business Schema (Read-Only)
+Mô phỏng phân hệ Quản lý Bán hàng - E-commerce:
+- `customers` — Khách hàng
+- `categories` — Danh mục
+- `products` — Sản phẩm
+- `orders` — Đơn hàng
+- `order_items` — Chi tiết đơn hàng
 
-- `audit_logs(log_id, natural_query, execution_time, status, chat_history)`
-- `business_glossary(term_name, definition, sql_logic)`
-- `schema_metadata(table_name, description, embedding vector)`
+---
 
-Bảng Business DB phải sử dụng các cột có kiểu dữ liệu được project quét bằng `information_schema.columns`.
-
-> Core và Business database nên dùng tài khoản có quyền tối thiểu cần thiết. Business DB chỉ nên cấp quyền đọc.
-
-## Cấu hình backend
-```dotenv
-PORT=3000
-
-CORE_DB_HOST=
-CORE_DB_PORT=5432
-CORE_DB_USER=
-CORE_DB_PASS=
-CORE_DB_NAME=
-
-BIZ_DB_HOST=
-BIZ_DB_PORT=5432
-BIZ_DB_USER=
-BIZ_DB_PASS=
-BIZ_DB_NAME=
-
-GEMINI_API_KEY=
-
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=
-SMTP_PASS=
-SMTP_FROM=
-```
-
-Các biến `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_USER`, `EMAIL_PASS` cũng được Email Service hỗ trợ như tên thay thế cho cấu hình SMTP.
-
-## API chính
+## 📡 API Endpoints 
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| `GET` | `/test-db` | Kiểm tra kết nối Business DB |
-| `GET` | `/test-ai?q=...` | Kiểm tra sinh SQL AI |
-| `POST` | `/api/query` | Gửi câu hỏi NLQ |
-| `GET` | `/api/query/sessions` | Lấy tối đa 50 phiên chat |
-| `GET` | `/api/query/history/:sessionId` | Lấy lịch sử phiên chat |
-| `DELETE` | `/api/query/history/:sessionId` | Xóa phiên chat |
-| `GET` | `/vector-search/test?q=...` | Kiểm tra tìm kiếm schema |
-| `GET` | `/vector-search/seed` | Đồng bộ metadata từ Business DB |
+| `POST` | `/api/query` | Gửi câu hỏi NLQ, nhận SQL + chart config |
+| `GET` | `/api/query/:id` | Lấy kết quả truy vấn theo ID |
+| `POST` | `/api/reports` | Tạo báo cáo mới (ghim) |
+| `GET` | `/api/reports` | Danh sách báo cáo của user |
+| `PATCH` | `/api/reports/:id/schedule` | Cấu hình CronJob gửi báo cáo |
+| `GET` | `/api/glossary` | Danh sách thuật ngữ nghiệp vụ |
+| `GET` | `/api/audit-logs` | Nhật ký truy vấn (ADMIN only) |
 
-Ví dụ truy vấn:
 
-```json
-POST /api/query
-{
-  "sessionId": "demo-session",
-  "question": "Liệt kê 5 khách hàng mới nhất",
-  "history": []
-}
-```
+## 🔐 Bảo mật
 
-## Luồng xử lý
+- **SQL Guardrails** — AST Parser chặn 100% lệnh DDL/DML nguy hiểm.
+- **Read-only DB** — Tài khoản kết nối Business Schema chỉ có quyền `SELECT`.
+- **RBAC** — Phân quyền theo vai trò, chặn truy xuất schema ngoài thẩm quyền.
+- **Audit Logging** — Ghi lại mọi truy vấn và cảnh báo bảo mật.
+- **Rate Limiting** — Redis BullMQ xử lý bất đồng bộ, tránh quá tải DB và LLM API.
 
-```text
-Câu hỏi người dùng
-  -> Vector Search tìm schema liên quan
-  -> Lấy business glossary
-  -> Gemini sinh SQL và loại biểu đồ
-  -> AST guardrails kiểm tra SQL
-  -> PostgreSQL Business DB thực thi SELECT
-  -> Gemini phân tích dữ liệu
-  -> Lưu lịch sử/audit log
-  -> Trả bảng dữ liệu + nhận xét + biểu đồ
-```
+---
+
+## 🐛 Xử lý lỗi thường gặp
+
+| Lỗi | Nguyên nhân | Cách khắc phục |
+|---|---|---|
+| `BLOCKED_BY_AST` | Câu SQL chứa lệnh nguy hiểm | Kiểm tra lại câu hỏi, chỉ dùng SELECT |
+| `DB_ERROR` | Sai schema hoặc bảng không tồn tại | Kiểm tra `schema_metadata` đã cập nhật chưa |
+| `AI_HALLUCINATION` | AI bịa logic tính toán | Bổ sung định nghĩa vào `business_glossary` |
+| `RATE_LIMIT_EXCEEDED` | Gọi Gemini quá nhiều | Tăng số worker BullMQ hoặc giảm tần suất CronJob |
 
