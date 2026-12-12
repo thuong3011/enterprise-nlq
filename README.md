@@ -27,7 +27,25 @@ Enterprise NLQ là hệ thống truy vấn dữ liệu doanh nghiệp bằng ng�
 Hệ thống được thiết kế theo **Microservices / Modular Monolith** với 3 lớp phân tách rõ ràng:
 
 ```
-<img width="599" height="390" alt="image" src="https://github.com/user-attachments/assets/651fae68-c339-42ea-90c0-b025cc1a9011" />
+┌─────────────────┐     ┌──────────────────────────────────────┐     ┌─────────────────┐
+│   NGƯỜI DÙNG    │────▶│         NestJS API (Modular)         │────▶│  DỊCH VỤ NGOÀI  │
+│  & GIAO DIỆN    │     │  ┌─────────────────────────────────┐ │     │  & CSDL         │
+│                 │     │  │         Orchestrator            │ │     │                 │
+│ Chrome Extension│◀────│  │  (Điều phối chính)              │ │     │ Google Gemini   │
+│ (React+TS)      │     │  └──┬────┬────┬────┬────┬────┬─────┘ │     │ (Embeddings)    │
+│                 │     │     │    │    │    │    │    │       │     │                 │
+│ Web Portal      │     │  ┌──▼┐┌──▼─┐┌─▼──┐┌▼───┐┌▼──┐┌▼────┐ │     │ Google Gemini   │
+│                 │     │  │Vec││AI  ││SQL ││DB  ││Rep││Chat │ │     │ (Text-to-SQL)   │
+│                 │     │  │tor││Svc ││Grd ││Svc ││Gen││Ops  │ │     │                 │
+│                 │     │  └──┘└───┘└────┘└────┘└───┘└─────┘ │     │ Core PostgreSQL │
+│                 │     │  ┌─────────────────────────────────┐ │     │ (System Schema) │
+│                 │     │  │        Cron Scheduler           │ │     │                 │
+│                 │     │  └─────────────────────────────────┘ │     │ Business        │
+└─────────────────┘     └──────────────────────────────────────┘     │ PostgreSQL      │
+                                                                      │ (Read Replica)  │
+                                                                      │                 │
+                                                                      │ Brevo Email API │
+                                                                      └─────────────────┘
 
 ```
 
